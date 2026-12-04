@@ -47,6 +47,9 @@ pub struct App {
     clip_tx: Sender<ClipMsg>,
     clip_rx: Receiver<ClipMsg>,
     clip_stop: Option<Arc<AtomicBool>>,
+
+    /// URLs loaded from a dropped file, downloaded one at a time.
+    url_queue: VecDeque<String>,
 }
 
 fn is_valid_url(url: &str) -> bool {
@@ -110,6 +113,7 @@ impl App {
             clip_tx,
             clip_rx,
             clip_stop: None,
+            url_queue: VecDeque::new(),
         };
         if app.cfg.clipboard_monitoring {
             app.start_clipboard();
@@ -205,6 +209,61 @@ impl App {
     }
 
     // ----- download flow ---------------------------------------------------
+
+    /// Pop the next queued URL (from a dropped file) and start its download.
+    fn next_queued_url(&mut self) {
+        if self.busy() {
+            return;
+        }
+        while let Some(u) = self.url_queue.pop_front() {
+            let u = u.trim().to_string();
+            if u.is_empty() {
+                continue;
+            }
+            self.cfg.url = u;
+            self.cfg.save();
+            self.start_download();
+            return;
+        }
+    }
+
+    /// Read a dropped file, extract http(s) URLs (one per line) and queue them.
+    fn handle_dropped_file(&mut self, file: &egui::DroppedFile) {
+        let text = if let Some(path) = &file.path {
+            match std::fs::read_to_string(path) {
+                Ok(t) => t,
+                Err(e) => {
+                    self.info(
+                        "File Error",
+                        &format!("Could not read {:?}: {}", path, e),
+                    );
+                    return;
+                }
+            }
+        } else if let Some(bytes) = &file.bytes {
+            String::from_utf8_lossy(bytes).into_owned()
+        } else {
+            self.info("File Error", "The dropped file has no readable content.");
+            return;
+        };
+
+        let urls: Vec<String> = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.starts_with("http://") || l.starts_with("https://"))
+            .map(String::from)
+            .collect();
+        if urls.is_empty() {
+            self.info(
+                "No URLs Found",
+                "The dropped file contains no http(s) URLs (one per line).",
+            );
+            return;
+        }
+        self.push_log(&format!("Loaded {} URL(s) from file", urls.len()));
+        self.url_queue.extend(urls);
+        self.next_queued_url();
+    }
 
     fn start_download(&mut self) {
         if self.busy() {
@@ -342,6 +401,8 @@ impl App {
                         self.info("Cancelled", "Download cancelled.");
                     }
                 }
+                // Continue with the next URL from a dropped file, if any.
+                self.next_queued_url();
             }
         }
     }
@@ -398,8 +459,52 @@ impl App {
     }
 
     fn main_ui(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("YouTube Audio Downloader").size(22.0).strong());
+        let files_hovered = ui.input(|i| !i.raw.hovered_files.is_empty());
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new("YouTube Audio Downloader")
+                    .size(22.0)
+                    .strong(),
+            );
+            // Small drop area: accepts a file with one URL per line.
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let (rect, response) =
+                    ui.allocate_exact_size(egui::vec2(170.0, 24.0), egui::Sense::hover());
+                let active = response.hovered() || files_hovered;
+                let color = if active {
+                    ui.visuals().hyperlink_color
+                } else {
+                    ui.visuals().weak_text_color()
+                };
+                ui.painter().rect_stroke(
+                    rect,
+                    4.0,
+                    egui::Stroke::new(
+                        if active { 2.0_f32 } else { 1.0_f32 },
+                        if active {
+                            ui.visuals().hyperlink_color
+                        } else {
+                            ui.visuals().widgets.noninteractive.bg_stroke.color
+                        },
+                    ),
+                    egui::StrokeKind::Inside,
+                );
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "Drop URL list file",
+                    egui::FontId::proportional(11.0),
+                    color,
+                );
+            });
+        });
         ui.add_space(8.0);
+
+        // Process any file dropped since the last frame.
+        let dropped: Vec<egui::DroppedFile> = ui.input(|i| i.raw.dropped_files.clone());
+        for f in &dropped {
+            self.handle_dropped_file(f);
+        }
 
         ui.label("YouTube URL (Video, Playlist, or Channel):");
         ui.horizontal(|ui| {
@@ -683,7 +788,12 @@ impl App {
         if let Some(a) = action {
             self.dialog = None;
             match a {
-                Action::Close | Action::ContinueDownload => {}
+                Action::Close => {
+                    // A declined URL (Confirm "No" / Select cancel) is skipped;
+                    // move on to the next queued URL, if any.
+                    self.next_queued_url();
+                }
+                Action::ContinueDownload => {}
                 Action::ConfirmYes => self.after_url_check(),
                 Action::CancelDownload => self.cancel_job(),
                 Action::StartSelected(sel) => {
