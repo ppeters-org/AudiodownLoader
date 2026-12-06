@@ -43,7 +43,7 @@ fn extract_urls(text: &str) -> Vec<String> {
             let url = line[i..end]
                 .trim_end_matches(|c: char| ",.;)]}'\"".contains(c))
                 .to_string();
-            if !url.is_empty() {
+            if !url.is_empty() && !urls.contains(&url) {
                 urls.push(url);
             }
         }
