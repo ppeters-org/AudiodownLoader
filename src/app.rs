@@ -28,6 +28,29 @@ enum Action {
     StartSelected(Vec<usize>),
 }
 
+/// Extract http(s) URLs from arbitrary text: finds the first URL in each
+/// line and takes it up to the next whitespace character.
+fn extract_urls(text: &str) -> Vec<String> {
+    let mut urls = Vec::new();
+    for line in text.lines() {
+        let lower = line.to_ascii_lowercase();
+        let start = ["https://", "http://"].iter().filter_map(|p| lower.find(p)).min();
+        if let Some(i) = start {
+            let end = line[i..]
+                .find(char::is_whitespace)
+                .map(|e| e + i)
+                .unwrap_or(line.len());
+            let url = line[i..end]
+                .trim_end_matches(|c: char| ",.;)]}'\"".contains(c))
+                .to_string();
+            if !url.is_empty() {
+                urls.push(url);
+            }
+        }
+    }
+    urls
+}
+
 pub struct App {
     ctx: egui::Context,
     cfg: Config,
@@ -227,7 +250,7 @@ impl App {
         }
     }
 
-    /// Read a dropped file, extract http(s) URLs (one per line) and queue them.
+    /// Read a dropped file, extract http(s) URLs and queue them.
     fn handle_dropped_file(&mut self, file: &egui::DroppedFile) {
         let text = if let Some(path) = &file.path {
             match std::fs::read_to_string(path) {
@@ -247,16 +270,11 @@ impl App {
             return;
         };
 
-        let urls: Vec<String> = text
-            .lines()
-            .map(str::trim)
-            .filter(|l| l.starts_with("http://") || l.starts_with("https://"))
-            .map(String::from)
-            .collect();
+        let urls = extract_urls(&text);
         if urls.is_empty() {
             self.info(
                 "No URLs Found",
-                "The dropped file contains no http(s) URLs (one per line).",
+                "The dropped file contains no http(s) URLs.",
             );
             return;
         }
@@ -487,7 +505,7 @@ impl App {
                     .size(22.0)
                     .strong(),
             );
-            // Small drop area: accepts a file with one URL per line.
+            // Small drop area: accepts a file containing URLs.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let (rect, response) =
                     ui.allocate_exact_size(egui::vec2(170.0, 24.0), egui::Sense::hover());
