@@ -8,6 +8,8 @@ A cross-platform GUI application for downloading audio from YouTube videos and p
 - **Multiple Formats**: Support for MP3, AAC, M4A, Opus, Vorbis, WAV, and FLAC
 - **Quality Selection**: Configurable audio quality in kbps (e.g., 128, 192, 256)
 - **Playlist Support**: Download entire playlists or select specific tracks
+- **URL List Files**: Drop a text file with one URL per line next to the title to queue downloads
+- **Fail Log**: Optionally append download error messages to `FailLog.txt` in the save folder
 - **Clipboard Monitoring**: Automatically detect and download YouTube URLs from clipboard
 - **Video Saving**: Option to save both video and audio files
 - **Progress Tracking**: Real-time download progress with speed and ETA
@@ -132,6 +134,14 @@ AudioDownloader --save-videos
 5. **Playlist Selection**: For playlists, select which tracks to download
 6. **Download**: Click the Download button to start
 
+### URL List Files
+
+Drop a text file onto the small box at the right of the title bar (or anywhere
+in the window). Every line starting with `http://` or `https://` is queued and
+downloaded one at a time through the normal pipeline (URL validation,
+playlist picker, yt-dlp). Skipping or cancelling a URL moves on to the next
+one in the list.
+
 ### Clipboard Monitoring
 
 Enable clipboard monitoring to automatically detect YouTube URLs copied to your clipboard. The app will show a confirmation dialog before downloading.
@@ -158,7 +168,8 @@ The application stores settings in a JSON config file located in the platform co
   "debug_mode": false,
   "extended_mode": true,
   "clipboard_monitoring": false,
-  "autodownload_enabled": false
+  "autodownload_enabled": false,
+  "fail_log": false
 }
 ```
 
@@ -175,6 +186,7 @@ The application stores settings in a JSON config file located in the platform co
 - `extended_mode`: Enable extended features (playlist selection)
 - `clipboard_monitoring`: Monitor clipboard for YouTube URLs
 - `autodownload_enabled`: Automatically download detected URLs
+- `fail_log`: Append download error messages to `FailLog.txt` in the download folder (created if missing); toggle in Options menu
 
 ## Audio Formats
 
@@ -272,6 +284,7 @@ This will create:
 - `clap` - Command-line argument parsing
 - `serde` & `serde_json` - Configuration serialization
 - `directories` - Platform-specific config paths
+- `chrono` - Timestamps in FailLog.txt
 
 ## License
 

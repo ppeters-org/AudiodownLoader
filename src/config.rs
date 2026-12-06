@@ -18,6 +18,8 @@ pub struct Config {
     pub extended_mode: bool,
     pub clipboard_monitoring: bool,
     pub autodownload_enabled: bool,
+    /// Append download error messages to FailLog.txt in the download folder.
+    pub fail_log: bool,
 }
 
 impl Default for Config {
@@ -34,6 +36,7 @@ impl Default for Config {
             extended_mode: true,
             clipboard_monitoring: false,
             autodownload_enabled: false,
+            fail_log: false,
         }
     }
 }

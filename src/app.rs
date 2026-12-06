@@ -350,6 +350,23 @@ impl App {
         self.job = Some(downloader::spawn(job, self.ctx.clone()));
     }
 
+    /// Append a failure message to FailLog.txt in the download directory.
+    fn log_failure(&self, message: &str) {
+        if !self.cfg.fail_log || self.cfg.download_path.trim().is_empty() {
+            return;
+        }
+        let path = std::path::Path::new(&self.cfg.download_path).join("FailLog.txt");
+        let stamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+        {
+            use std::io::Write;
+            let _ = writeln!(f, "[{}] {}", stamp, message);
+        }
+    }
+
     fn on_event(&mut self, ev: Event) {
         match ev {
             Event::Log(s) => {
@@ -393,6 +410,7 @@ impl App {
                     }
                     Outcome::Failed(m) => {
                         self.status = m.clone();
+                        self.log_failure(&m);
                         self.info("Error", &m);
                     }
                     Outcome::Cancelled => {
@@ -450,6 +468,9 @@ impl App {
                     .changed();
                 changed |= ui
                     .checkbox(&mut self.cfg.extended_mode, "Extended (select videos)")
+                    .changed();
+                changed |= ui
+                    .checkbox(&mut self.cfg.fail_log, "Fail log (write errors to FailLog.txt)")
                     .changed();
                 if changed {
                     self.cfg.save();

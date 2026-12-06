@@ -99,8 +99,8 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_title("Video Downloader")
             .with_position([100.0, 100.0])
-            .with_inner_size([600.0, 480.0])
-            .with_min_inner_size([500.0, 400.0])
+            .with_inner_size([600.0, 740.0])
+            .with_min_inner_size([600.0, 740.0])
             .with_icon(icon.unwrap_or_default()),
         ..Default::default()
     };
