@@ -8,8 +8,9 @@ A cross-platform GUI application for downloading audio from YouTube videos and p
 - **Multiple Formats**: Support for MP3, AAC, M4A, Opus, Vorbis, WAV, and FLAC
 - **Quality Selection**: Configurable audio quality in kbps (e.g., 128, 192, 256)
 - **Playlist Support**: Download entire playlists or select specific tracks
-- **URL List Files**: Drop a text file with one URL per line next to the title to queue downloads
+- **URL List Files**: Drop a text file with URLs on the title-bar drop zone to queue downloads
 - **Fail Log**: Optionally append download error messages to `FailLog.txt` in the save folder
+- **Unique Downloads**: Optionally skip tracks whose file already exists in the download folder
 - **Clipboard Monitoring**: Automatically detect and download YouTube URLs from clipboard
 - **Video Saving**: Option to save both video and audio files
 - **Progress Tracking**: Real-time download progress with speed and ETA
@@ -137,10 +138,10 @@ AudioDownloader --save-videos
 ### URL List Files
 
 Drop a text file onto the small box at the right of the title bar (or anywhere
-in the window). Every line starting with `http://` or `https://` is queued and
-downloaded one at a time through the normal pipeline (URL validation,
-playlist picker, yt-dlp). Skipping or cancelling a URL moves on to the next
-one in the list.
+in the window). The file is parsed for `http(s)://` URLs — the first URL found
+in each line is used — duplicates are removed, and the URLs are downloaded one
+at a time through the normal pipeline (URL validation, playlist picker,
+yt-dlp). Skipping or cancelling a URL moves on to the next one in the list.
 
 ### Clipboard Monitoring
 
@@ -169,7 +170,8 @@ The application stores settings in a JSON config file located in the platform co
   "extended_mode": true,
   "clipboard_monitoring": false,
   "autodownload_enabled": false,
-  "fail_log": false
+  "fail_log": false,
+  "unique": false
 }
 ```
 
@@ -187,6 +189,7 @@ The application stores settings in a JSON config file located in the platform co
 - `clipboard_monitoring`: Monitor clipboard for YouTube URLs
 - `autodownload_enabled`: Automatically download detected URLs
 - `fail_log`: Append download error messages to `FailLog.txt` in the download folder (created if missing); toggle in Options menu
+- `unique`: Skip tracks whose output file already exists in the download folder (yt-dlp `--no-overwrites`); toggle in Options menu
 
 ## Audio Formats
 
@@ -207,7 +210,9 @@ The application stores settings in a JSON config file located in the platform co
 3. **Track Selection**: Users can select specific tracks from playlists
 4. **Download**: Uses yt-dlp to download audio/video with progress tracking
 5. **Audio Extraction**: If saving videos, uses ffmpeg to extract audio
-6. **File Naming**: Files are named with playlist index, title, and video ID
+6. **File Naming**: Files are named with playlist index and title — the video
+   ID is omitted, and any `prefix | ` part is stripped from the title
+   (`--replace-in-metadata`)
 
 ## Troubleshooting
 

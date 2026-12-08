@@ -1,7 +1,7 @@
 TARGET = AudioDownloader
 APP_NAME = AudioDownloader
 
-.PHONY: all build run clean test dmg install init help assets
+.PHONY: all build run clean test dmg install init help
 
 # Default target
 all: build
@@ -70,14 +70,9 @@ install: build
 		echo "Installing $(APP_NAME).app to /Applications..."; \
 		cp -R "target/release/bundle/osx/$(APP_NAME).app" /Applications/; \
 		echo "Installation complete! You can now find $(APP_NAME) in your Applications folder."; \
-		echo "Make sure the assests (Top2000 excel and Radio2 logo) are in /Applications/Top2026.app/Contents/MacOS/assets/."; \
 	else \
 		echo "Error: Application bundle not found. Run 'make dmg' first."; \
 	fi
-
-assets:
-	@echo "Copying assets to /Applications/Top2026.app/Contents/MacOS/assets/"
-	@cp -r "assets" "/Applications/Top2026.app/Contents/MacOS/assets/"
 
 # Show help
 help:
@@ -91,5 +86,4 @@ help:
 	@echo "  make test    - Run tests"
 	@echo "  make dmg     - Create macOS .dmg distribution"
 	@echo "  make install - Install app to /Applications (macOS only)"
-	@echo "  make assets  - Copy assets to app bundle (macOS only)"
 	@echo "  make help    - Show this help message"
