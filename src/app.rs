@@ -364,6 +364,7 @@ impl App {
                 v.sort_unstable();
                 v
             }),
+            unique: self.cfg.unique,
         };
         self.job = Some(downloader::spawn(job, self.ctx.clone()));
     }
@@ -489,6 +490,9 @@ impl App {
                     .changed();
                 changed |= ui
                     .checkbox(&mut self.cfg.fail_log, "Fail log (write errors to FailLog.txt)")
+                    .changed();
+                changed |= ui
+                    .checkbox(&mut self.cfg.unique, "Skip files that already exist")
                     .changed();
                 if changed {
                     self.cfg.save();

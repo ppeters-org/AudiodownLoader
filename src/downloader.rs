@@ -46,6 +46,8 @@ pub struct Job {
     pub prefer_h264: bool,
     /// 1-based playlist indices chosen in the selection dialog.
     pub playlist_items: Option<Vec<usize>>,
+    /// Skip files that already exist in the download folder.
+    pub unique: bool,
 }
 
 pub enum Outcome {
@@ -316,6 +318,10 @@ fn run_inner(
     } else if job.max_tracks > 0 {
         push(&["--playlist-end", &job.max_tracks.to_string()]);
         em.log(format!("Limiting download to {} track(s)", job.max_tracks));
+    }
+
+    if job.unique {
+        push(&["--no-overwrites"]);
     }
 
     let template = output_template(&job.download_path);

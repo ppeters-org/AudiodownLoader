@@ -20,6 +20,8 @@ pub struct Config {
     pub autodownload_enabled: bool,
     /// Append download error messages to FailLog.txt in the download folder.
     pub fail_log: bool,
+    /// Skip files that already exist in the download folder (--no-overwrites).
+    pub unique: bool,
 }
 
 impl Default for Config {
@@ -37,6 +39,7 @@ impl Default for Config {
             clipboard_monitoring: false,
             autodownload_enabled: false,
             fail_log: false,
+            unique: false,
         }
     }
 }
