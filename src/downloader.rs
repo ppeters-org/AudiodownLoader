@@ -13,7 +13,7 @@ use std::thread;
 use std::time::Duration;
 
 const MB: f64 = 1024.0 * 1024.0;
-const OUTPUT_NAME: &str = "%(playlist_index)03d - %(title).100B.[%(id)s].%(ext)s";
+const OUTPUT_NAME: &str = "%(playlist_index)03d - %(title).100B.%(ext)s";
 
 // Progress lines are prefixed so they can be told apart from yt-dlp's other output.
 // The free-text field (filename / title) is always last so a '|' in it is harmless.
