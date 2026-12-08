@@ -332,6 +332,10 @@ fn run_inner(
         PP_TEMPLATE,
         "--print",
         FILE_PRINT,
+        "--replace-in-metadata",
+        "title",
+        "^[^|]*\\|\\s*",
+        "",
         "--",
         &job.url,
     ]);
