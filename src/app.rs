@@ -370,7 +370,7 @@ impl App {
     }
 
     /// Append a failure message to FailLog.txt in the download directory.
-    fn log_failure(&self, message: &str) {
+    fn log_failure(&self, message: &str, url: &str) {
         if !self.cfg.fail_log || self.cfg.download_path.trim().is_empty() {
             return;
         }
@@ -382,7 +382,7 @@ impl App {
             .open(&path)
         {
             use std::io::Write;
-            let _ = writeln!(f, "[{}] {}", stamp, message);
+            let _ = writeln!(f, "[{}] {} (URL: {})", stamp, message, url);
         }
     }
 
@@ -429,7 +429,7 @@ impl App {
                     }
                     Outcome::Failed(m) => {
                         self.status = m.clone();
-                        self.log_failure(&m);
+                        self.log_failure(&m, &self.cfg.url);
                         self.info("Error", &m);
                     }
                     Outcome::Cancelled => {
